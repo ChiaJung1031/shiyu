@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>工單詳情 | 世宇醫材</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <style>
+    body{background:#f6f8fb}
+    .card{box-shadow:0 6px 18px rgba(31,69,160,.06)}
+    .field-label{min-width:120px;font-weight:600;color:#1f3a66}
+    .pill{display:inline-block;background:#eef4ff;border:1px solid #cfe0ff;color:#1f3a66;padding:.25rem .6rem;border-radius:999px}
+
+    .grid-5{display:grid;grid-template-columns:160px 140px 220px 140px 220px;gap:12px;align-items:center}
+    @media (max-width:992px){.grid-5{grid-template-columns:1fr}}
+    .dash{padding:0 .35rem}
+    .input-sm{max-width:90px}
+
+    .section-title{font-weight:600;color:#1f3a66}
+
+    /* 摘要區：更緊湊、左右分欄 */
+    .summary-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:16px 32px;
+      align-items:start;
+    }
+    @media (max-width: 992px){
+      .summary-grid{ grid-template-columns: 1fr; }
+    }
+    .summary-item .label{font-weight:600; color:#1f3a66; font-size:0.95rem;}
+    .summary-item .value{margin-top:4px;}
+
+    /* 分離式 pill 按鈕（非 btn-group） */
+    .pill-toggle{
+      border-radius:999px;
+      border:1px solid #cfe0ff;
+      background:#eef4ff;
+      color:#1f3a66;
+      padding:.25rem .75rem;
+      margin-right:.5rem;
+      transition:all .15s ease;
+    }
+    .pill-toggle:hover{ filter:brightness(0.97); }
+    .pill-toggle.active{
+      background:#2563eb;     /* 深色 */
+      border-color:#1d4ed8;
+      color:#fff;
+    }
+  </style>
+</head>
+<body>
+<div class="container py-4 py-md-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0 text-primary">工單詳情</h1>
+    <div>
+      <a class="btn btn-outline-secondary btn-sm" href="/admin_order">← 返回列表</a>
+    </div>
+  </div>
+
+  <!-- 工單摘要 -->
+  <div class="card mb-4">
+    <div class="card-body summary-grid">
+      <div class="summary-item">
+        <div class="label">工單編號</div>
+        <div class="value"><span id="f_order_no" class="pill"></span></div>
+      </div>
+
+      <div class="summary-item">
+        <div class="label">建立日期</div>
+        <div class="value" id="f_create_date"></div>
+      </div>
+
+      <div class="summary-item">
+        <div class="label">狀態</div>
+        <div class="value" id="f_status"></div>
+      </div>
+
+      <div class="summary-item">
+        <div class="label">最後修改</div>
+        <div class="value" id="f_modify_date">—</div>
+      </div>
+
+      <div class="summary-item">
+        <div class="label">患者 ID</div>
+        <div class="value" id="f_patient_id"></div>
+      </div>
+
+      <div class="summary-item" style="grid-column:1 / -1">
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <label class="form-label mb-1">上傳圖片</label>
+            <input id="picname" class="form-control" placeholder="輸入圖片檔名或編號">
+          </div>
+          <div class="col-12 col-lg-6">
+            <label class="form-label mb-1">上傳牙模 (STL/壓縮)</label>
+            <input id="stlname" class="form-control" placeholder="輸入檔名或編號">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 牙齦/智齒/膜片 -->
+  <div class="card mb-4">
+    <div class="card-header bg-light fw-semibold">選項</div>
+    <div class="card-body row g-3">
+      <div class="col-12 col-md-6">
+        <div class="mb-1 section-title">牙齦選項</div>
+        <button type="button" class="pill-toggle opt-gums" data-value="Y">要包牙齦</button>
+        <button type="button" class="pill-toggle opt-gums" data-value="N">不包牙齦</button>
+        <input type="hidden" id="Gums">
+      </div>
+
+      <div class="col-12 col-md-6">
+        <div class="mb-1 section-title">智齒選項</div>
+        <button type="button" class="pill-toggle opt-wisdom" data-value="Y">要包智齒</button>
+        <button type="button" class="pill-toggle opt-wisdom" data-value="N">不包智齒</button>
+        <input type="hidden" id="wisdom_tooth">
+      </div>
+
+      <div class="col-12">
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" id="membrane_provided_ck">
+          <label class="form-check-label" for="membrane_provided_ck">自行提供膜片</label>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label section-title">智齒備註</label>
+        <input id="wisdom_tooth_remark" class="form-control" placeholder="輸入智齒備註">
+      </div>
+    </div>
+  </div>
+
+  <!-- 維持器 -->
+  <div class="card mb-4">
+    <div class="card-header bg-light fw-semibold">矯正牙套（維持器）</div>
+    <div class="card-body">
+      <div class="grid-5 fw-semibold text-primary mb-2">
+        <div></div>
+        <div>上顎數量</div>
+        <div>上顎牙模編號</div>
+        <div>下顎數量</div>
+        <div>下顎牙模編號</div>
+      </div>
+
+      <!-- 0.65 -->
+      <div class="grid-5 align-items-center mb-2">
+        <div>0.65 mm</div>
+        <input id="U065" class="form-control form-control-sm input-sm" type="text">
+        <div>
+          <input id="U65_NoS" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+          <span class="dash">-</span>
+          <input id="U65_NoE" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+        </div>
+        <input id="L065" class="form-control form-control-sm input-sm" type="text">
+        <div>
+          <input id="L065_NoS" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+          <span class="dash">-</span>
+          <input id="L065_NoE" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+        </div>
+      </div>
+
+      <!-- 0.75 -->
+      <div class="grid-5 align-items-center mb-2">
+        <div>0.75 mm</div>
+        <input id="U075" class="form-control form-control-sm input-sm" type="text">
+        <div>
+          <input id="U075_NoS" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+          <span class="dash">-</span>
+          <input id="U075_NoE" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+        </div>
+        <input id="L075" class="form-control form-control-sm input-sm" type="text">
+        <div>
+          <input id="L075_NoS" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+          <span class="dash">-</span>
+          <input id="L075_NoE" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+        </div>
+      </div>
+
+      <!-- 1.0 -->
+      <div class="grid-5 align-items-center">
+        <div>1.0 mm</div>
+        <input id="U1" class="form-control form-control-sm input-sm" type="text">
+        <div>
+          <input id="U1_NoS" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+          <span class="dash">-</span>
+          <input id="U1_NoE" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+        </div>
+        <input id="L1" class="form-control form-control-sm input-sm" type="text">
+        <div>
+          <input id="L1_NoS" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+          <span class="dash">-</span>
+          <input id="L1_NoE" class="form-control form-control-sm d-inline-block input-sm" style="max-width:80px">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Template -->
+  <div class="card mb-4">
+    <div class="card-header bg-light fw-semibold">Template</div>
+    <div class="card-body">
+      <div class="row g-3 align-items-center mb-1">
+        <div class="col-12 col-lg-3">0.4 mm（PETG）</div>
+        <div class="col-6 col-lg-3">
+          <label class="form-label mb-1">上顎牙模編號</label>
+          <input id="U04" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-lg-3">
+          <label class="form-label mb-1">下顎牙模編號</label>
+          <input id="L04" class="form-control form-control-sm">
+        </div>
+      </div>
+      <div class="row g-3 align-items-center">
+        <div class="col-12 col-lg-3">1.5 mm（TPU）</div>
+        <div class="col-6 col-lg-3">
+          <label class="form-label mb-1">上顎牙模編號</label>
+          <input id="U15" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-lg-3">
+          <label class="form-label mb-1">下顎牙模編號</label>
+          <input id="L15" class="form-control form-control-sm">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 特殊規格/備註 -->
+  <div class="card mb-4">
+    <div class="card-header bg-light fw-semibold">特殊規格</div>
+    <div class="card-body row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label">button cut</label>
+        <input id="btncut" class="form-control" placeholder="輸入牙位或描述區域">
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label">precision cut</label>
+        <input id="precut" class="form-control" placeholder="輸入牙位或描述區域">
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-5">
+    <div class="card-header bg-light fw-semibold">備註</div>
+    <div class="card-body">
+      <textarea id="remark" class="form-control" rows="4" placeholder="補充說明或事項"></textarea>
+    </div>
+  </div>
+
+  <!-- 動作 -->
+  <div class="d-flex justify-content-end mb-5">
+    <button id="saveBtn" class="btn btn-primary px-4">更新</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  // ===== Helpers =====
+  function qs(name){ const p=new URLSearchParams(location.search); return p.get(name)||''; }
+  function setText(id, text, pill=false){
+    const el=document.getElementById(id); if(!el) return;
+    if(pill) el.classList.add('pill');
+    el.textContent=(text??'')===''?'—':text;
+  }
+  function setVal(id, v){ const el=document.getElementById(id); if(el) el.value = v ?? ''; }
+
+  // 日期格式化 YYYY-MM-DD HH:mm
+  function fmtDateYYYYMMDDHHMM(input){
+    if(!input) return '—';
+    const d = new Date(input);
+    if (isNaN(d.getTime())) {
+      // 若後端回 "2025-08-20 20:02:09"，直接截取前 16 碼
+      const s = String(input);
+      return s.length >= 16 ? s.slice(0,16) : s;
+    }
+    const pad = n => String(n).padStart(2,'0');
+    const y = d.getFullYear();
+    const m = pad(d.getMonth()+1);
+    const day = pad(d.getDate());
+    const hh = pad(d.getHours());
+    const mm = pad(d.getMinutes());
+    return `${y}-${m}-${day} ${hh}:${mm}`;
+  }
+
+  // 分離式 Y/N 按鈕
+  function applyYNButtons(selector, value){
+    const upper=(value||'').toString().toUpperCase();
+    document.querySelectorAll(selector).forEach(btn=>{
+      btn.classList.toggle('active', btn.dataset.value===upper);
+    });
+  }
+  function bindYNButtons(selector, hiddenId){
+    document.querySelectorAll(selector).forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const v = btn.dataset.value || 'N';
+        document.getElementById(hiddenId).value = v;
+        applyYNButtons(selector, v);
+      });
+    });
+  }
+
+  // ===== 取 id =====
+  const orderId = qs('id') || qs('order_no');
+  if(!orderId){ alert('缺少 id 參數'); throw new Error('id missing'); }
+
+  // ===== 載入資料 =====
+  fetch('/api/orders/detail?id=' + encodeURIComponent(orderId), {
+    headers:{Accept:'application/json'}, credentials:'same-origin', cache:'no-store'
+  })
+  .then(r=>r.json())
+  .then(j=>{
+    if(!j.ok) throw new Error(j.message||'取得資料失敗');
+    const d=j.data||{};
+
+    // 摘要
+    setText('f_order_no', d.id || orderId, true);
+    setText('f_status', d.status);
+    setText('f_create_date', fmtDateYYYYMMDDHHMM(d.create_date));
+    setText('f_modify_date', d.modify_date ? fmtDateYYYYMMDDHHMM(d.modify_date) : '—');
+    setText('f_patient_id', d.patient_id);
+
+    // 圖片/牙模：有值→鎖住；無值→可編輯
+    setVal('picname', d.picname);
+    setVal('stlname', d.stlname);
+    if ((d.picname||'').trim()) document.getElementById('picname').setAttribute('disabled','disabled');
+    if ((d.stlname||'').trim()) document.getElementById('stlname').setAttribute('disabled','disabled');
+
+    // Y/N 選項
+    document.getElementById('Gums').value = (d.Gums ?? d.gums ?? 'N').toString().toUpperCase();
+    document.getElementById('wisdom_tooth').value = (d.wisdom_tooth ?? 'N').toString().toUpperCase();
+    applyYNButtons('.opt-gums', document.getElementById('Gums').value);
+    applyYNButtons('.opt-wisdom', document.getElementById('wisdom_tooth').value);
+
+    document.getElementById('membrane_provided_ck').checked =
+      ((d.membrane_provided||'').toString().toUpperCase()==='Y');
+
+    // 維持器
+    setVal('U065', d.U065); setVal('U65_NoS', d.U65_NoS); setVal('U65_NoE', d.U65_NoE);
+    setVal('L065', d.L065); setVal('L065_NoS', d.L065_NoS); setVal('L065_NoE', d.L065_NoE);
+
+    setVal('U075', d.U075); setVal('U075_NoS', d.U075_NoS); setVal('U075_NoE', d.U075_NoE);
+    setVal('L075', d.L075); setVal('L075_NoS', d.L075_NoS); setVal('L075_NoE', d.L075_NoE);
+
+    setVal('U1', d.U1); setVal('U1_NoS', d.U1_NoS); setVal('U1_NoE', d.U1_NoE);
+    setVal('L1', d.L1); setVal('L1_NoS', d.L1_NoS); setVal('L1_NoE', d.L1_NoE);
+
+    // Template
+    setVal('U04', d.U04); setVal('L04', d.L04);
+    setVal('U15', d.U15); setVal('L15', d.L15);
+
+    // 其他
+    setVal('btncut', d.btncut);
+    setVal('precut', d.precut);
+    setVal('remark', d.remark);
+  })
+  .catch(err=>{ console.error(err); alert('讀取失敗：'+err.message); });
+
+  // 綁定 Y/N 按鈕
+  bindYNButtons('.opt-gums', 'Gums');
+  bindYNButtons('.opt-wisdom', 'wisdom_tooth');
+
+  // ===== 更新 =====
+  document.getElementById('saveBtn').addEventListener('click', async ()=>{
+    const body = {
+      // Y/N
+      Gums: (document.getElementById('Gums').value||'').toUpperCase(),
+      wisdom_tooth: (document.getElementById('wisdom_tooth').value||'').toUpperCase(),
+      membrane_provided: document.getElementById('membrane_provided_ck').checked ? 'Y' : 'N',
+      wisdom_tooth_remark: document.getElementById('wisdom_tooth_remark').value,
+
+      // 維持器
+      U065: document.getElementById('U065').value,
+      U65_NoS: document.getElementById('U65_NoS').value,
+      U65_NoE: document.getElementById('U65_NoE').value,
+      L065: document.getElementById('L065').value,
+      L065_NoS: document.getElementById('L065_NoS').value,
+      L065_NoE: document.getElementById('L065_NoE').value,
+
+      U075: document.getElementById('U075').value,
+      U075_NoS: document.getElementById('U075_NoS').value,
+      U075_NoE: document.getElementById('U075_NoE').value,
+      L075: document.getElementById('L075').value,
+      L075_NoS: document.getElementById('L075_NoS').value,
+      L075_NoE: document.getElementById('L075_NoE').value,
+
+      U1: document.getElementById('U1').value,
+      U1_NoS: document.getElementById('U1_NoS').value,
+      U1_NoE: document.getElementById('U1_NoE').value,
+      L1: document.getElementById('L1').value,
+      L1_NoS: document.getElementById('L1_NoS').value,
+      L1_NoE: document.getElementById('L1_NoE').value,
+
+      // Template
+      U04: document.getElementById('U04').value,
+      L04: document.getElementById('L04').value,
+      U15: document.getElementById('U15').value,
+      L15: document.getElementById('L15').value,
+
+      // 其他
+      btncut: document.getElementById('btncut').value,
+      precut: document.getElementById('precut').value,
+      remark: document.getElementById('remark').value
+    };
+
+    // 圖片與 STL：只有在沒被鎖住時才帶回（避免覆蓋既有值）
+    const picEl = document.getElementById('picname');
+    const stlEl = document.getElementById('stlname');
+    if (!picEl.disabled) body.picname = picEl.value;
+    if (!stlEl.disabled) body.stlname = stlEl.value;
+
+    try{
+      const resp = await fetch('/api/orders/' + encodeURIComponent(orderId), {
+        method: 'PATCH',
+        headers: { 'Accept':'application/json', 'Content-Type':'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(body)
+      });
+      const j = await resp.json().catch(()=>({ok:false,message:'回應解析失敗'}));
+      if (!resp.ok || !j.ok) throw new Error(j.message || ('HTTP '+resp.status));
+      alert('更新成功！');
+    }catch(err){
+      console.error('[更新失敗]', err);
+      alert('更新失敗：' + err.message);
+    }
+  });
+})();
+
+
+
+(function(){
+  function currentOrderId(){
+    const p = new URLSearchParams(location.search);
+    return p.get('id') || p.get('order_no') || '';
+  }
+
+  saveBtn?.addEventListener('click', async ()=>{
+    const orderId = currentOrderId();
+    if (!orderId) {
+      alert('缺少 id 參數');
+      return;
+    }
+    if (isSaving) return;
+
+    try {
+      isSaving = true;
+      saveBtn.disabled = true;
+      saveBtn.textContent = '更新中...';
+
+      const payload = collectPayload();
+      await patchOrder(orderId, payload);
+
+      alert('更新成功！');
+    } catch(err) {
+      console.error('[更新失敗]', err);
+      alert('更新失敗：' + (err?.message || err));
+    } finally {
+      isSaving = false;
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '更新';
+      }
+    }
+  });
+})();   // ← 注意這裡的結尾
+
+
+</script>
+
+</body>
+</html>

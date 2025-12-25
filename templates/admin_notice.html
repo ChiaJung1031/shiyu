@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>設定公告 | 世宇醫材</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .menu-active { background: linear-gradient(90deg,#2563eb10,#3b82f618); color:#2563eb; font-weight:600;}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-yellow-50 min-h-screen">
+
+  <!-- 主容器 -->
+  <div class="flex min-h-screen">
+     <!-- 左側選單 -->
+    <aside class="hidden md:flex flex-col w-60 px-6 pt-16 pb-8 bg-white/80 border-r border-blue-100 shadow-sm">
+      <div class="mb-8 text-blue-800 font-extrabold text-2xl">世宇管理系統</div>
+      <nav class="flex-1 space-y-1">
+        <a href="/admin_clinic" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">診所管理</a>
+        <a href="/admin_order" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">工單查詢</a>
+        <a href="/admin_notice" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition menu-active">公告管理</a>
+      </nav>
+    </aside>
+
+    <!-- 主內容 -->
+    <main class="flex-1 px-4 md:px-12 py-20 w-full max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold text-blue-700 mb-8">設定公告</h2>
+
+      <!-- 公告輸入區 -->
+      <div class="bg-white/90 rounded-2xl shadow-md p-6">
+        <form id="noticeForm" class="space-y-6">
+       
+          <div>
+            <label class="block text-gray-700 font-semibold mb-2">公告內容</label>
+            <textarea name="content" rows="6" class="w-full border rounded px-3 py-2 focus:ring focus:ring-blue-100" placeholder="輸入公告內容" required></textarea>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white rounded-full px-8 py-2 font-bold transition">儲存公告</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+
+</body>
+</html>
+
+<script>
+
+  // 一載入就抓公告內容
+  document.addEventListener('DOMContentLoaded', async () => {
+    const textarea = document.querySelector('textarea[name="content"]');
+    try {
+      const res = await fetch('/api/notices/1', { headers: { 'Accept': 'application/json' }});
+      const json = await res.json();
+      if (json?.data?.info) {
+        textarea.value = json.data.info;
+      }
+    } catch (err) {
+      console.error('載入公告失敗', err);
+    }
+  });
+
+  // 小工具：切換按鈕 loading 狀態
+  function setLoading(btn, loadingText = '儲存中...') {
+    btn.dataset._orig = btn.dataset._orig || btn.textContent;
+    btn.disabled = true;
+    btn.textContent = loadingText;
+  }
+  function clearLoading(btn) {
+    btn.disabled = false;
+    btn.textContent = btn.dataset._orig || '送出';
+  }
+
+  // 小工具：fetch 並直接回傳 JSON（自帶錯誤處理）
+  async function fetchJSON(url, options) {
+    const res = await fetch(url, options);
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok || (data && data.ok === false)) {
+      throw new Error((data && data.message) || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  // 送出公告
+  document.getElementById('noticeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const btn  = form.querySelector('button[type="submit"]');
+  const content = (form.elements.content?.value || '').trim();
+
+  if (!content) { alert('請輸入公告內容'); return; }
+
+  btn.disabled = true;
+  btn.textContent = '儲存中...';
+
+  try {
+    const res = await fetch('/api/notices/1', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.message || '儲存失敗');
+
+    alert('公告已儲存！');
+  } catch (err) {
+    console.error(err);
+    alert('儲存失敗，請稍後再試。');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '儲存公告';
+  }
+});
+</script>

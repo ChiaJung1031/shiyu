@@ -1,0 +1,91 @@
+body {
+  background: #f2f7fb;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+.form-container {
+  background: #fff;
+  max-width: 400px;
+  margin: 48px auto;
+  padding: 32px 28px 24px 28px;
+  border-radius: 18px;
+  box-shadow: 0 6px 24px rgba(60,80,120,0.08);
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 28px;
+  color: #2a587c;
+  letter-spacing: 2px;
+}
+
+form label {
+  display: block;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  color: #333;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1.5px solid #c4e0ec;
+  border-radius: 8px;
+  font-size: 1rem;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+  transition: border 0.2s;
+}
+
+input:focus, select:focus, textarea:focus {
+  border: 1.5px solid #2a587c;
+  outline: none;
+  background: #f6fcff;
+}
+
+button[type="submit"] {
+  width: 100%;
+  background: linear-gradient(90deg,#5cc5ef 30%, #498ae7 100%);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  padding: 10px;
+  margin-top: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(90,170,240,0.08);
+  transition: background 0.2s;
+}
+
+button[type="submit"]:hover {
+  background: linear-gradient(90deg, #498ae7 30%, #5cc5ef 100%);
+}
+
+.form-link {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 0.95rem;
+}
+
+.form-link a {
+  color: #498ae7;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.form-link a:hover {
+  color: #2a587c;
+}
+
+@media (max-width: 520px) {
+  .form-container {
+    max-width: 96vw;
+    padding: 20px 8px;
+  }
+}

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>病患資料管理 | 世宇醫材</title>
+
+  <!-- Tailwind（保留你原本的樣式需求） -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Bootstrap 5 + DataTables (CSS) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/css/dataTables.bootstrap5.min.css">
+
+  <style>
+    .menu-active { background: linear-gradient(90deg,#2563eb10,#3b82f618); color:#2563eb; font-weight:600;}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-yellow-50 min-h-screen">
+  
+  <div class="flex min-h-screen">
+    <!-- 左側選單 -->
+    <aside class="hidden md:flex flex-col w-60 px-6 pt-16 pb-8 bg-white/80 border-r border-blue-100 shadow-sm">
+      <div class="mb-8 text-blue-800 font-extrabold text-2xl">世宇工單系統</div>
+      <nav class="flex-1 space-y-1">
+        <a href="/notice" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">世宇公告</a>
+        <a href="/clinic_info" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">基本資料修改</a>
+        <a href="/patient" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition menu-active">病患資料</a>
+      </nav>
+    </aside>
+
+    <!-- 主內容 -->
+    <main class="flex-1 px-4 md:px-12 py-20 w-full max-w-5xl mx-auto">
+      <h2 class="text-2xl font-bold text-blue-700 mb-8">病患資料</h2>
+
+      <!-- 新增病患按鈕（靠右） -->
+      <div class="flex justify-end mb-2">
+        <button id="addPatientBtn" type="button" class="bg-blue-500 hover:bg-orange-400 text-white rounded-full px-6 py-2 font-bold transition shadow">新增病患</button>
+      </div>
+
+      <!-- 搜尋區塊（保留；與 DataTables 內建搜尋並存） -->
+      <form class="flex flex-col md:flex-row md:items-end gap-4 mb-6" id="patientSearch">
+        <div class="flex-1 flex flex-col">
+          <label class="text-gray-700 mb-1 font-semibold" for="searchName">病患名稱</label>
+          <input id="searchName" type="text" placeholder="輸入病患姓名" class="border rounded px-3 py-2 focus:ring focus:ring-blue-100" />
+        </div>
+        <div class="flex-shrink-0">
+          <button type="submit" class="mt-5 md:mt-0 bg-blue-500 hover:bg-blue-700 text-white rounded-full px-6 py-2 font-bold transition">查詢</button>
+        </div>
+      </form>
+
+      <!-- 診所清單（DataTables） -->
+      <div class="table-responsive bg-white shadow-sm rounded-3 p-2">
+          <table id="clinicTable" class="table table-hover table-striped align-middle mb-0" style="width:100%">
+            <thead class="table-primary">
+              <tr>
+                <th>內部ID</th>          <!-- 會用 DataTables 隱藏 -->
+                <th>病例編號</th>
+                <th>姓名</th>
+                <th>工單資料</th>       <!-- 最後一欄是動作 -->
+              </tr>
+            </thead>
+            <tbody>
+              
+            </tbody>
+          </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal 新增病患 -->
+  <div id="addPatientModal" class="fixed inset-0 bg-black/30 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-[95vw] max-w-md relative">
+      <button id="closeModalBtn" class="absolute top-3 right-4 text-gray-400 hover:text-blue-500 text-2xl" type="button">&times;</button>
+      <h3 class="text-xl font-bold text-blue-800 mb-6">新增病患資料</h3>
+      <form id="newPatientForm" class="space-y-4">
+        <div>
+          <label class="block text-gray-700 mb-1 font-semibold">病患姓名 <span class="text-rose-500">*</span></label>
+          <input type="text" name="name" class="w-full border px-3 py-2 rounded focus:ring focus:ring-blue-100" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1 font-semibold">生日 <span class="text-rose-500">*</span></label>
+          <input type="date" name="birthday" class="w-full border px-3 py-2 rounded focus:ring focus:ring-blue-100" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1 font-semibold">病例編號</label>
+          <input type="text" name="caseid" class="w-full border px-3 py-2 rounded focus:ring focus:ring-blue-100">
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1 font-semibold">性別 <span class="text-rose-500">*</span></label>
+          <div class="flex space-x-6 mt-1">
+            <label class="inline-flex items-center">
+              <input type="radio" name="gender" value="男" class="accent-blue-500" required>
+              <span class="ml-2">男</span>
+            </label>
+            <label class="inline-flex items-center">
+              <input type="radio" name="gender" value="女" class="accent-pink-500" required>
+              <span class="ml-2">女</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1 font-semibold">備註</label>
+          <textarea name="note" class="w-full border px-3 py-2 rounded focus:ring focus:ring-blue-100" rows="2"></textarea>
+        </div>
+        <div class="pt-3 flex justify-end">
+          <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white rounded-full px-7 py-2 font-bold transition">確定新增</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- jQuery（只載一次） -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- DataTables (core + Bootstrap5) -->
+  <script src="https://cdn.jsdelivr.net/npm/datatables.net@2.1.8/js/dataTables.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+  const $table = $('#clinicTable');
+  let dt = null;
+
+  // 1) 初始化 DataTable（只做一次）
+  function initTable() {
+    if (dt) return;
+    dt = $table.DataTable({
+      data: [], // 先空資料，等下再灌
+      columns: [
+        { data: 'id', visible: false, searchable: false }, // 內部ID（隱藏）
+        { data: 'caseid' },                                 // 病例編號
+        { data: 'name' },                                   // 姓名
+        {
+          data: null,
+          orderable: false,
+          searchable: false,
+          render: () => '<button class="btn btn-primary btn-sm query-btn">查詢</button>'
+        }
+      ],
+      pageLength: 10,
+      lengthMenu: [10, 25, 50, 100],
+      ordering: true,
+      responsive: true,
+      language: {
+        processing:   "處理中...",
+        lengthMenu:   "顯示 _MENU_ 筆結果",
+        zeroRecords:  "沒有符合的結果",
+        info:         "顯示第 _START_ 至 _END_ 筆，共 _TOTAL_ 筆",
+        infoEmpty:    "顯示第 0 至 0 筆，共 0 筆",
+        infoFiltered: "(從 _MAX_ 筆結果中過濾)",
+        search:       "搜尋：",
+        paginate: { first:"第一頁", previous:"«", next:"»", last:"最後一頁" }
+      }
+    });
+  }
+
+  // 2) 整表重抓（需要時呼叫）
+async function refreshPatients(params) {
+  const res = await $.ajax({
+    url: '/api/patients',
+    method: 'GET',
+    dataType: 'json',
+    data: params || {},      // ← 正確：把 {name, pid} 原樣帶到後端
+    cache: false
+  });
+  if (!res.ok) {
+    alert(res.message || '取得病患失敗');
+    return;
+  }
+  dt.clear().rows.add(res.data).draw(false);
+}
+
+
+  // 3) 頁面載入：先確認登入，再初始化表格並抓資料
+  $(async function () {
+    try {
+      const me = await $.ajax({ url: '/api/me', method: 'GET', dataType: 'json', cache: false });
+      if (!me || !me.ok) { alert((me && me.message) || '尚未登入'); return; }
+      initTable();
+      await refreshPatients();
+    } catch (xhr) {
+      const status = xhr?.status;
+      const body = xhr?.responseJSON || {};
+      if (status === 401) alert(body.message || '未登入（/api/me）');
+      else if (status === 404) alert('找不到 /api/me（檢查是否 /api/api/me）');
+      else alert(body.message || '載入資料失敗');
+    }
+  });
+
+  // 4) 新增病患（成功後：直接把新資料加到 DataTable，不必重抓）
+  $('#newPatientForm').on('submit', async function (e) {
+    e.preventDefault();
+    const fd = new FormData(this);
+    const payload = {
+      name: fd.get('name')?.trim(),
+      birthday: fd.get('birthday'),
+      caseid: fd.get('caseid')?.trim(),
+      gender: fd.get('gender'),
+      note: fd.get('note')?.trim()
+    };
+    if (!payload.name || !payload.birthday|| !payload.gender) {
+      alert('請填寫所有必填欄位');
+      return;
+    }
+
+    try {
+      const res = await $.ajax({
+        url: '/api/patients',
+        method: 'POST',
+        contentType: 'application/json; charset=utf-8',
+        data: JSON.stringify(payload),
+        dataType: 'json',
+        cache: false
+      });
+
+      if (!res.ok) {
+        alert(res.message || '新增失敗');
+        return;
+      }
+
+      // 關掉 modal、清表單
+      alert('新增成功');
+      this.reset();
+      $('#addPatientModal').addClass('hidden');
+
+      // ✅ 直接把後端回傳的病患資料加到表格（即時刷新）
+      const p = res.patient; // 後端已回傳 patient 物件
+      dt.row.add({
+        id: p.id,
+        caseid: p.caseid || '',
+        name: p.name || ''
+      }).draw(false); // false = 保留目前頁碼
+
+      // 可選：跳到最後一頁看最新一筆
+      // dt.page('last').draw('page');
+
+    } catch (xhr) {
+      const status = xhr?.status;
+      const body = xhr?.responseJSON || {};
+      console.error('POST /api/patients 失敗:', status, body);
+      if (status === 401) alert(body.message || '未登入（POST, 401）');
+      else alert(body.message || '伺服器錯誤');
+    }
+  });
+
+ // 綁定搜尋表單（姓名 + 病患編號）
+  $('#patientSearch').on('submit', async function (e) {
+    e.preventDefault();
+    const name = $('#searchName').val().trim();
+
+    // 傳給後端（皆為可選）
+    await refreshPatients({
+      name: name || undefined,
+    });
+  });
+
+  // 保留你的「查詢」按鈕行為
+  $(document).on('click', '.query-btn', function () {
+    const data = dt.row($(this).closest('tr')).data();
+    if (data?.id) window.location.href = '/order?id=' + encodeURIComponent(data.id);
+  });
+
+  // 7) Modal 開關（維持你的原邏輯）
+  const modal = document.getElementById('addPatientModal');
+  const body  = document.body;
+  document.getElementById('addPatientBtn').onclick = () => { modal.classList.remove('hidden'); body.classList.add('overflow-hidden'); };
+  document.getElementById('closeModalBtn').onclick = () => { modal.classList.add('hidden'); body.classList.remove('overflow-hidden'); };
+  modal.onclick = e => { if (e.target === modal) { modal.classList.add('hidden'); body.classList.remove('overflow-hidden'); } };
+</script>
+
+
+
+</body>
+</html>

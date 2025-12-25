@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>用戶中心設定 | 世宇醫材</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .menu-active { background: linear-gradient(90deg,#2563eb10,#3b82f618); color:#2563eb; font-weight:600;}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-yellow-50 min-h-screen">
+
+  <!-- 主容器 -->
+  <div class="flex min-h-screen">
+     <!-- 左側選單 -->
+    <aside class="hidden md:flex flex-col w-60 px-6 pt-16 pb-8 bg-white/80 border-r border-blue-100 shadow-sm">
+      <div class="mb-8 text-blue-800 font-extrabold text-2xl">世宇管理系統</div>
+      <nav class="flex-1 space-y-1">
+        <a href="/admin_clinic" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition  menu-active">診所管理</a>
+        <a href="/admin_order" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">工單查詢</a>
+        <a href="/admin_notice" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">公告管理</a>
+      </nav>
+    </aside>
+
+  <main class="flex-1 px-4 md:px-12 py-20 w-full max-w-5xl mx-auto">
+  <h2 class="text-2xl font-bold text-blue-700 mb-8">診所清單管理</h2>
+
+  <!-- 診所清單 Table -->
+  <div class="overflow-x-auto bg-white/90 rounded-2xl shadow-md">
+    <table class="w-full min-w-[720px] text-left">
+      <thead>
+        <tr class="text-blue-800 font-bold bg-blue-50">
+          <th class="px-4 py-3">診所代碼</th>
+          <th class="px-4 py-3">診所名稱</th>
+          <th class="px-4 py-3">診所電話</th>
+          <th class="px-4 py-3">診所地址</th>
+          <th class="px-4 py-3">帳號狀態</th>
+        </tr>
+      </thead>
+      <tbody id="clinicTableBody">
+        <!-- 假資料一筆 -->
+        <tr class="border-b last:border-0 hover:bg-blue-50/70" data-id="CL001">
+          <td class="px-4 py-3">CL001</td>
+          <td class="px-4 py-3">世宇牙醫診所</td>
+          <td class="px-4 py-3">07-1234567</td>
+          <td class="px-4 py-3">高雄市苓雅區成功一路 123 號</td>
+          <td class="px-4 py-3">
+            <select class="border rounded px-3 py-1.5 focus:ring focus:ring-blue-100">
+              <option value="enabled" selected>啟用</option>
+              <option value="disabled">停用</option>
+            </select>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+
+  
+  </div>
+
+
+
+  <script>
+document.addEventListener("DOMContentLoaded", () => {
+  const tbody = document.getElementById("clinicTableBody");
+
+  function showBanner(msg, type = "info") {
+    const color = type === "error" ? "bg-red-50 text-red-700 border-red-200"
+               : type === "success" ? "bg-green-50 text-green-700 border-green-200"
+               : "bg-blue-50 text-blue-700 border-blue-200";
+    let bar = document.getElementById("msgbar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "msgbar";
+      bar.className = `max-w-5xl mx-auto mt-2 mb-4 border ${color} rounded-lg px-4 py-3 text-sm`;
+      document.querySelector("main").prepend(bar);
+    } else {
+      bar.className = `max-w-5xl mx-auto mt-2 mb-4 border ${color} rounded-lg px-4 py-3 text-sm`;
+    }
+    bar.textContent = msg;
+  }
+
+  function createRow(c) {
+    const tr = document.createElement("tr");
+    tr.className = "border-b last:border-0 hover:bg-blue-50/70";
+    tr.dataset.id = c.id;
+
+    // 狀態下拉（value 用 Y/N，文字顯示 啟用/停用）
+    const statusCell = `
+      <select class="border rounded px-3 py-1.5 focus:ring focus:ring-blue-100 status-select">
+        <option value="Y"${c.status === "Y" ? " selected" : ""}>啟用</option>
+        <option value="N"${c.status === "N" ? " selected" : ""}>停用</option>
+      </select>
+    `;
+
+    tr.innerHTML = `
+      <td class="px-4 py-3">${c.id}</td>
+      <td class="px-4 py-3">${c.name ?? ""}</td>
+      <td class="px-4 py-3">${c.phone ?? ""}</td>
+      <td class="px-4 py-3">${c.address ?? ""}</td>
+      <td class="px-4 py-3">${statusCell}</td>
+    `;
+    return tr;
+  }
+
+  async function loadClinics() {
+    try {
+      const res = await fetch("/api/admin/clinics", {
+        method: "GET",
+        credentials: "include",
+        headers: { "Accept": "application/json" }
+      });
+
+      if (res.status === 401) {
+        showBanner("尚未登入，請先登入。", "error");
+        // 例如：location.href = "/login";
+        return;
+      }
+      if (res.status === 403) {
+        showBanner("需要管理者權限。", "error");
+        return;
+      }
+      if (!res.ok) {
+        const txt = await res.text().catch(() => "");
+        showBanner(`載入失敗（${res.status}）：${txt || "請稍後再試"}`, "error");
+        return;
+      }
+
+      const json = await res.json();
+      if (!json.ok) {
+        showBanner(json.message || "載入失敗", "error");
+        return;
+      }
+
+      const list = json.data || [];
+      tbody.innerHTML = ""; // 清空示範假資料
+      list.forEach(c => tbody.appendChild(createRow(c)));
+
+      // 綁定所有 select 的變更事件
+      tbody.querySelectorAll(".status-select").forEach(sel => {
+        sel.addEventListener("change", async (e) => {
+          const tr = e.target.closest("tr");
+          const clinicId = tr.dataset.id;
+          const newStatus = e.target.value; // "Y" or "N"
+
+          try {
+            const res = await fetch(`/api/admin/clinics/${encodeURIComponent(clinicId)}/status`, {
+              method: "PUT",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+              },
+              body: JSON.stringify({ status: newStatus })
+            });
+
+            const text = await res.text();
+            let json;
+            try { json = JSON.parse(text); } catch { json = null; }
+
+            if (!res.ok || !json?.ok) {
+              showBanner(json?.message || text || "更新狀態失敗", "error");
+              // 還原 UI
+              e.target.value = (newStatus === "Y") ? "N" : "Y";
+              return;
+            }
+            showBanner("狀態已更新", "success");
+          } catch (err) {
+            console.error(err);
+            showBanner("更新狀態時發生錯誤", "error");
+            // 還原 UI
+            e.target.value = (newStatus === "Y") ? "N" : "Y";
+          }
+        });
+      });
+
+  
+
+    } catch (err) {
+      console.error(err);
+      showBanner("載入時發生錯誤。", "error");
+    }
+  }
+
+  loadClinics();
+});
+</script>
+
+
+</body>
+</html>

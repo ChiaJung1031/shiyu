@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>用戶中心設定 | 世宇醫材</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .menu-active { background: linear-gradient(90deg,#2563eb10,#3b82f618); color:#2563eb; font-weight:600;}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-yellow-50 min-h-screen">
+
+  <!-- 主容器 -->
+  <div class="flex min-h-screen">
+     <!-- 左側選單 -->
+    <aside class="hidden md:flex flex-col w-60 px-6 pt-16 pb-8 bg-white/80 border-r border-blue-100 shadow-sm">
+      <div class="mb-8 text-blue-800 font-extrabold text-2xl">世宇工單系統</div>
+      <nav class="flex-1 space-y-1">
+        <a href="/notice" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">世宇公告</a>
+        <a href="/clinic_info" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition  menu-active">基本資料修改</a>
+        <a href="/patient" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">病患資料</a>
+      </nav>
+    </aside>
+
+
+    <div id="mobileMenu" class="md:hidden fixed left-0 top-14 w-full bg-white/90 border-b border-blue-100 shadow-lg z-20 hidden">
+      <nav class="flex flex-col py-2 px-4 space-y-2">
+        <button class="w-full text-left px-4 py-3 rounded-lg hover:bg-blue-100 transition menu-btn menu-active" data-section="profile">基本資料修改</button>
+        <button class="w-full text-left px-4 py-3 rounded-lg hover:bg-blue-100 transition menu-btn" data-section="patient">病患資料</button>
+      </nav>
+    </div>
+
+    <!-- 主內容 -->
+    <main class="flex-1 px-4 md:px-12 py-20 w-full max-w-4xl mx-auto">
+      <!-- 基本資料 -->
+      <section id="profile" class="section-box">
+        <h2 class="text-2xl font-bold text-blue-700 mb-6">基本資料修改</h2>
+        <form class="bg-white/90 rounded-2xl shadow p-8 space-y-6 max-w-xl">
+          <div>
+            <label class="block text-gray-700 mb-2">診所名稱</label>
+            <input type="text" class="w-full border px-4 py-2 rounded focus:ring focus:ring-blue-100" id="clinicName" disabled>
+          </div>
+          <div>
+            <label class="block text-gray-700 mb-2">帳號(信箱)</label>
+            <input type="email" class="w-full border px-4 py-2 rounded focus:ring focus:ring-blue-100" id="account" disabled>
+          </div>
+          <div>
+            <label class="block text-gray-700 mb-2">電話</label>
+            <input type="text" class="w-full border px-4 py-2 rounded focus:ring focus:ring-blue-100" id="phone" value="0912345678">
+          </div>
+		  <div>
+            <label class="block text-gray-700 mb-2">地址</label>
+            <input type="text" class="w-full border px-4 py-2 rounded focus:ring focus:ring-blue-100" id="address" value="高雄市XXXXXX">
+          </div>
+		  
+		   <div>
+            <label class="block text-gray-700 mb-2">密碼</label>
+           <input type="password" class="w-full border px-4 py-2 rounded focus:ring focus:ring-blue-100" id="password" placeholder="不改密碼無須填寫">
+          </div>
+		  
+          <button type="submit" class="bg-blue-500 hover:bg-orange-400 text-white rounded-full px-8 py-2 font-bold transition">儲存變更</button>
+        </form>
+      </section>
+
+    </main>
+  </div>
+  
+
+
+ <!-- 建議把密碼欄位改成 password 型態 -->
+<input type="password" class="w-full border px-4 py-2 rounded focus:ring focus:ring-blue-100" id="password" placeholder="不改密碼無須填寫">
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const elClinicName = document.getElementById("clinicName");
+  const elAccount    = document.getElementById("account");
+  const elPhone      = document.getElementById("phone");
+  const elAddress    = document.getElementById("address");
+  const elPassword   = document.getElementById("password");
+  const form         = document.querySelector("form");
+  const submitBtn    = form.querySelector('button[type="submit"]');
+
+  function showBanner(msg, type = "info") {
+    const color = type === "error" ? "bg-red-50 text-red-700 border-red-200"
+               : type === "success" ? "bg-green-50 text-green-700 border-green-200"
+               : "bg-blue-50 text-blue-700 border-blue-200";
+    let bar = document.getElementById("msgbar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "msgbar";
+      bar.className = `max-w-4xl mx-auto mt-2 mb-0 border ${color} rounded-lg px-4 py-3 text-sm`;
+      document.querySelector("main").prepend(bar);
+    } else {
+      bar.className = `max-w-4xl mx-auto mt-2 mb-0 border ${color} rounded-lg px-4 py-3 text-sm`;
+    }
+    bar.textContent = msg;
+  }
+
+  // 讀取資料（你之前已經有；保留）
+  async function loadProfile() {
+    try {
+      submitBtn.disabled = true;
+      submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+      const res = await fetch("/api/account/profile", {
+        method: "GET",
+        credentials: "include",
+        headers: { "Accept": "application/json" }
+      });
+      if (res.status === 401) {
+        showBanner("尚未登入，請先登入後再試。", "error");
+        return;
+      }
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        showBanner(`載入失敗（${res.status}）：${text || "請稍後再試"}`, "error");
+        return;
+      }
+      const { ok, data, message } = await res.json();
+      if (!ok) return showBanner(message || "載入失敗", "error");
+      elClinicName.value = data?.name ?? "";
+      elAccount.value    = data?.account ?? "";
+      elPhone.value      = data?.phone ?? "";
+      elAddress.value    = data?.address ?? "";
+      elPassword.value   = "";
+
+    } catch (e) {
+      console.error(e);
+      showBanner("載入時發生錯誤，請稍後再試。", "error");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+    }
+  }
+
+  // 送出更新
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    // 簡單前端驗證
+    const phone = elPhone.value.trim();
+    const address = elAddress.value.trim();
+    const password = elPassword.value.trim();
+
+    if (!phone && !address && !password) {
+      showBanner("沒有任何欄位需要更新。", "error");
+      return;
+    }
+    if (phone && !/^[0-9+\- ()]{6,20}$/.test(phone)) {
+      showBanner("電話格式不正確。", "error");
+      return;
+    }
+    if (password && password.length < 8) {
+      showBanner("密碼至少需 8 碼。", "error");
+      return;
+    }
+
+    const payload = {};
+    if (phone)   payload.phone = phone;
+    if (address) payload.address = address;
+    if (password) payload.password = password; // 空的不送
+
+    try {
+      submitBtn.disabled = true;
+      submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+
+      const res = await fetch("/api/account/profile", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch { json = null; }
+
+      if (!res.ok || !json?.ok) {
+        const msg = json?.message || text || "儲存失敗，請稍後再試。";
+        showBanner(msg, "error");
+        return;
+      }
+
+      showBanner("已儲存變更。", "success");
+      elPassword.value = ""; // 清空密碼欄
+      // 成功後重新載入一次，確保畫面同步
+      loadProfile();
+    } catch (e2) {
+      console.error(e2);
+      showBanner("儲存時發生錯誤。", "error");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+    }
+  });
+
+  loadProfile();
+});
+</script>
+
+
+</body>
+</html>

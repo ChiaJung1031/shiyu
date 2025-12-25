@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>病患工單資料 | 世宇醫材</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    .menu-active { 
+        background: linear-gradient(90deg,#2563eb10,#3b82f618);
+         color:#2563eb;
+          font-weight:600;
+        }
+        /* Modal Table Modern Style */
+    .modal-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #f7fbfe;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 12px 0 16px 0;
+    font-size: 1.05rem;
+    box-shadow: 0 2px 10px #2977ff12;
+    }
+    .modal-table th, .modal-table td {
+    padding: 12px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: center;
+    }
+    .modal-table th {
+    background: #e3f0ff;
+    color: #2977ff;
+    font-weight: bold;
+    letter-spacing: 0.03em;
+    }
+    .modal-table tr:last-child td {
+    border-bottom: none;
+    }
+    .modal-table td {
+    background: #fff;
+    }
+    .modal-table tr:hover td {
+    background: #f1f7ff;
+    }
+     .modal-input {
+    width: 320px;
+    border: 1.5px solid #c8d2e4;
+    border-radius: 8px;
+    background: #f6f8fa;
+    color: #444;
+    font-size: 1.08rem;
+    padding: 10px 18px;
+    margin-left: 8px;
+    outline: none;
+    box-shadow: 0 1px 6px #c8d2e424;
+    cursor: not-allowed;
+  }
+  @media (max-width:600px) {
+    .modal-input { width: 98vw; max-width: 100%; }
+  }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-yellow-50 min-h-screen">
+
+  <div class="flex min-h-screen">
+    <!-- 左側選單 -->
+    <aside class="hidden md:flex flex-col w-60 px-6 pt-16 pb-8 bg-white/80 border-r border-blue-100 shadow-sm">
+      <div class="mb-8 text-blue-800 font-extrabold text-2xl">世宇工單系統</div>
+      <nav class="flex-1 space-y-1">
+        <a href="/notice" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">世宇公告</a>
+        <a href="/clinic_info" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">基本資料修改</a>
+        <a href="/patient" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition menu-active">病患資料</a>
+      </nav>
+    </aside>
+    <!-- 主內容 -->
+    <main class="flex-1 px-4 md:px-12 py-20 w-full max-w-5xl mx-auto">
+      
+      <!-- 返回 & 新增工單按鈕 -->
+      <div class="flex items-center justify-between mb-6">
+        <button onclick="window.location.href='/patient'" type="button" class="bg-white border border-blue-300 text-blue-700 rounded-full px-6 py-2 font-bold shadow-sm hover:bg-blue-50 transition flex items-center">
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          返回病患頁面
+        </button>
+        <button
+        onclick="window.location.href='form?id=' + getPatientIdFromUrl();"id="btnAddOrder"
+        type="button"
+        class="bg-blue-500 hover:bg-orange-400 text-white rounded-full px-6 py-2 font-bold transition shadow">
+        新增工單
+        </button>
+      </div>
+
+      <h2 class="text-2xl font-bold text-blue-700 mb-8">工單紀錄</h2>
+
+      <!-- 工單資料表格 -->
+      <div class="overflow-x-auto bg-white/90 rounded-2xl shadow-md">
+        <table class="w-full min-w-[600px] text-left">
+          <thead>
+            <tr class="text-blue-800 font-bold bg-blue-50">
+              <th class="px-4 py-3">工單編號</th>
+              <th class="px-4 py-3">送出日期</th>
+              <th class="px-4 py-3">工單狀態</th>
+            </tr>
+          </thead>
+          <tbody id="orderTableBody">
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+
+
+<!-- Modal：高度<=90vh、內容可卷軸、X固定在頂；已做等寬縮排 & 不換行處理 -->
+<div id="myModal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/40" id="modalBackdrop"></div>
+
+  <div class="absolute inset-0 flex items-center justify-center p-4">
+    <div class="w-[92vw] max-w-3xl max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden relative text-sm">
+
+      <!-- 標題列 -->
+      <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-3 border-b bg-white/90 backdrop-blur">
+        <h3 class="text-base font-semibold whitespace-nowrap">工單內容</h3>
+        <button id="closeModalBtn" class="text-2xl leading-none text-gray-400 hover:text-blue-500" type="button">&times;</button>
+      </div>
+
+      <!-- 內容（卷軸容器） -->
+      <div class="p-5 overflow-y-auto" style="max-height: calc(90vh - 56px)">
+        <form class="form-section space-y-6">
+
+          <!-- 置頂：牙齦選項／智齒選項 -->
+         <!-- 置頂：牙齦選項／智齒選項（含備註） -->
+<section class="space-y-3">
+  <!-- 牙齦選項（單行） -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="flex items-center gap-2">
+      <label class="w-24 font-semibold whitespace-nowrap">牙齦選項：</label>
+      <input id="f_gumOption" class="w-full px-3 py-2 border rounded-md" disabled placeholder="">
+    </div>
+  </div>
+
+  <!-- 智齒選項 + 備註（同一行兩欄） -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="flex items-center gap-2">
+      <label class="w-24 font-semibold whitespace-nowrap">智齒選項：</label>
+      <input id="f_wisdomOption" class="w-full px-3 py-2 border rounded-md" disabled placeholder="">
+    </div>
+    <div class="flex items-center gap-2">
+      <label class="w-24 font-semibold whitespace-nowrap">智齒備註：</label>
+      <input id="f_wisdomRemark" class="w-full px-3 py-2 border rounded-md" disabled placeholder="">
+    </div>
+  </div>
+</section>
+
+
+        <!-- 表：矯正牙套（維持器） -->
+<section>
+  <div class="mb-2 text-sm font-semibold text-[#2052a2] whitespace-nowrap">矯正牙套（維持器）</div>
+  <div class="rounded-xl border border-gray-200 overflow-hidden">
+    <table class="w-full text-sm">
+      <thead class="bg-blue-50 text-blue-700">
+        <tr>
+          <th class="px-2 py-1 text-left whitespace-nowrap w-28"></th>
+          <th class="px-2 py-1 text-center whitespace-nowrap">上顎數量</th>
+          <th class="px-2 py-1 text-center whitespace-nowrap">牙模編號</th>
+          <th class="px-2 py-1 text-center whitespace-nowrap">下顎數量</th>
+          <th class="px-2 py-1 text-center whitespace-nowrap">牙模編號</th>
+        </tr>
+      </thead>
+      <tbody class="[&>tr:not(:last-child)]:border-b [&>tr]:border-gray-100">
+        <!-- 0.65mm -->
+        <tr>
+          <td class="px-2 py-1 whitespace-nowrap">0.65mm</td>
+          <td class="px-2 py-1 text-center"><input id="U065" class="w-20 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="U65_NoS" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled> ~ <input id="U65_NoE" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L065" class="w-20 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L65_NoS" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled> ~ <input id="L65_NoE" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+        </tr>
+        <!-- 0.75mm -->
+        <tr>
+          <td class="px-2 py-1 whitespace-nowrap">0.75mm</td>
+          <td class="px-2 py-1 text-center"><input id="U075" class="w-20 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="U075_NoS" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled> ~ <input id="U075_NoE" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L075" class="w-20 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L075_NoS" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled> ~ <input id="L075_NoE" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+        </tr>
+        <!-- 1mm -->
+        <tr>
+          <td class="px-2 py-1 whitespace-nowrap">1mm</td>
+          <td class="px-2 py-1 text-center"><input id="U1" class="w-20 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="U1_NoS" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled> ~ <input id="U1_NoE" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L1" class="w-20 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L1_NoS" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled> ~ <input id="L1_NoE" class="w-12 px-2 py-1 border rounded-md text-center text-xs" disabled></td>
+        </tr>
+        <!-- 自行提供膜片 -->
+        <tr>
+          <td class="px-2 py-1 whitespace-nowrap">自行提供膜片</td>
+          <td class="px-2 py-1" colspan="4">
+            <input id="f_customSheet" class="w-full max-w-xs px-2 py-1 border rounded-md text-xs" disabled>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 表：Template -->
+<section>
+  <div class="mb-2 text-sm font-semibold text-[#2977ff] whitespace-nowrap">Template</div>
+  <div class="rounded-xl border border-gray-200 overflow-hidden">
+    <table class="w-full text-sm">
+      <thead class="bg-blue-50 text-blue-700">
+        <tr>
+          <th class="px-2 py-1 text-left whitespace-nowrap w-28"></th>
+          <th class="px-2 py-1 text-center whitespace-nowrap">上顎</th>
+          <th class="px-2 py-1 text-center whitespace-nowrap">下顎</th>
+        </tr>
+      </thead>
+      <tbody class="[&>tr:not(:last-child)]:border-b [&>tr]:border-gray-100">
+        <!-- 0.4mm -->
+        <tr>
+          <td class="px-2 py-1 whitespace-nowrap">0.4mm</td>
+          <td class="px-2 py-1 text-center"><input id="U04" class="w-24 px-2 py-1 border rounded-md text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L04" class="w-24 px-2 py-1 border rounded-md text-xs" disabled></td>
+        </tr>
+        <!-- 1.5mm -->
+        <tr>
+          <td class="px-2 py-1 whitespace-nowrap">1.5mm</td>
+          <td class="px-2 py-1 text-center"><input id="U15" class="w-24 px-2 py-1 border rounded-md text-xs" disabled></td>
+          <td class="px-2 py-1 text-center"><input id="L15" class="w-24 px-2 py-1 border rounded-md text-xs" disabled></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+          <!-- 其他資訊（全部 disabled） -->
+          <section class="space-y-2">
+            <div class="flex items-center gap-2">
+              <label class="w-28 font-semibold whitespace-nowrap">button cut：</label>
+              <input id="f_btnCutId" class="w-full px-2 py-1 border rounded-md text-xs" disabled>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="w-28 font-semibold whitespace-nowrap">precision cut：</label>
+              <input id="f_preCutDate" class="w-full px-2 py-1 border rounded-md text-xs" disabled>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="w-28 font-semibold whitespace-nowrap">備註：</label>
+              <input id="f_remark" class="w-full px-2 py-1 border rounded-md text-xs" disabled>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="w-40 font-semibold whitespace-nowrap">是否上傳圖片：</label>
+              <input id="f_uploadImg" class="w-24 px-2 py-1 border rounded-md text-xs" disabled value="是">
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="w-40 font-semibold whitespace-nowrap">是否上傳牙模檔案：</label>
+              <input id="f_uploadModel" class="w-24 px-2 py-1 border rounded-md text-xs" disabled value="否">
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="w-28 font-semibold whitespace-nowrap">狀態：</label>
+              <input id="f_status" class="w-full px-2 py-1 border rounded-md text-xs" disabled>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="w-28 font-semibold whitespace-nowrap" style="color: red;">如需修改工單內容，請聯繫世宇！</label>
+            </div>
+          </section>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+  // 取得網址上的 patient id
+  const urlParams = new URLSearchParams(window.location.search);
+  const patientId = urlParams.get('id');
+
+  // 日期格式化
+  function fmtDate(d) {
+    if (!d) return '';
+    const dt = new Date(d);
+    if (isNaN(dt.getTime())) return String(d).slice(0, 10);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const day = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  async function loadOrders(pid) {
+    try {
+      const res = await $.ajax({
+        url: '/api/orders',
+        method: 'GET',
+        dataType: 'json',
+        data: { patient_id: pid },
+        cache: false
+      });
+      if (!res || !res.ok) {
+        alert((res && res.message) || '取得工單失敗');
+        return;
+      }
+      const $tbody = $('#orderTableBody').empty();
+      if (!res.data.length) {
+        $tbody.append(`
+          <tr><td class="px-4 py-3 text-gray-500" colspan="3">沒有工單資料</td></tr>
+        `);
+        return;
+      }
+      res.data.forEach(o => {
+        $tbody.append(`
+          <tr class="border-b last:border-0 hover:bg-blue-50/70">
+            <td class="px-4 py-3">
+              <button 
+                class="openModalBtn text-blue-600 hover:underline" 
+                data-id="${o.id}"
+                data-date="${fmtDate(o.create_date)}"
+                data-status="${o.status ?? ''}"
+              >${o.id}</button>
+            </td>
+            <td class="px-4 py-3">${fmtDate(o.create_date)}</td>
+            <td class="px-4 py-3">${o.status ?? ''}</td>
+          </tr>
+        `);
+      });
+    } catch (xhr) {
+      const status = xhr?.status;
+      const body = xhr?.responseJSON || {};
+      console.error('GET /api/orders 失敗:', status, body);
+      if (status === 401) alert(body.message || '未登入（/api/orders, 401）');
+      else alert(body.message || '取得工單失敗');
+    }
+  }
+
+  $(async function () {
+    if (!patientId) {
+      alert('缺少病患 id 參數');
+      return;
+    }
+    await loadOrders(patientId);
+  });
+
+  // === Modal ===
+  $(function () {
+    const $modal    = $('#myModal');
+    const $closeBtn = $('#closeModalBtn');
+
+    // 小工具：安全塞值
+    const setVal = (sel, v) => $(sel).val(v ?? '');
+
+    // 清空所有欄位
+    function clearModalFields() {
+      setVal('#f_btnCutId', '');
+      setVal('#f_preCutDate', '');
+      setVal('#f_remark', '');
+      setVal('#f_status', '');
+      setVal('#f_uploadImg', '');
+      setVal('#f_uploadModel', '');
+      setVal('#f_gumOption', '');
+      setVal('#f_wisdomOption', '');
+      setVal('#f_wisdomRemark', '');
+      setVal('#f_customSheet', '');
+
+      // 維持器
+      ['U065','U65_NoS','U65_NoE','L065','L65_NoS','L65_NoE',
+       'U075','U075_NoS','U075_NoE','L075','L075_NoS','L075_NoE',
+       'U1','U1_NoS','U1_NoE','L1','L1_NoS','L1_NoE'
+      ].forEach(id => setVal('#'+id, ''));
+
+      // Template
+      ['U04','L04','U15','L15'].forEach(id => setVal('#'+id, ''));
+    }
+
+    function openModalLoading() {
+      if (!$modal.find('.js-modal-loading').length) {
+        const bar = $(
+          '<div class="js-modal-loading w-full h-1 bg-gray-100">' +
+            '<div class="h-full w-1/3 bg-blue-500 animate-pulse"></div>' +
+          '</div>'
+        );
+        $modal.find('.sticky.top-0').after(bar);
+      }
+      $modal.removeClass('hidden');
+    }
+    function stopModalLoading() {
+      $modal.find('.js-modal-loading').remove();
+    }
+
+    // 事件委派：點工單 ID 開啟 modal
+    $(document).on('click', '.openModalBtn', function () {
+      const orderId = $(this).data('id');
+      if (!orderId) {
+        alert('缺少工單 ID');
+        return;
+      }
+
+      clearModalFields();
+      openModalLoading();
+
+      $.ajax({
+        url: `/api/orders/${encodeURIComponent(orderId)}`, // 字串 ID 記得 encode
+        method: 'GET',
+        dataType: 'json',
+        cache: false
+      })
+      .done(function (res) {
+        if (!res || !res.ok || !res.data) {
+          stopModalLoading();
+          alert(res && res.message ? res.message : '找不到工單資料');
+          return;
+        }
+
+        const o = res.data;
+        const r = o.retainer || {};
+        const t = o.template || {};
+
+        // 一般欄位
+        setVal('#f_btnCutId', o.btncut);
+        setVal('#f_preCutDate', o.precut);
+        setVal('#f_remark', o.remark);
+        setVal('#f_status', o.status);
+
+        // 後端已轉好的顯示字
+        setVal('#f_uploadImg', o.upload_image_label);        // 有上傳 / 無上傳
+        setVal('#f_uploadModel', o.upload_model_label);      // 有上傳 / 無上傳
+        setVal('#f_gumOption', o.gums_label);                // 要包牙齦 / 不包
+        setVal('#f_wisdomOption', o.wisdom_tooth_label);     // 要包智齒 / 不包
+        setVal('#f_wisdomRemark', o.wisdom_tooth_remark);    // 智齒備註
+        setVal('#f_customSheet', o.membrane_provided_label); // V / X
+
+        // 維持器 0.65mm
+        setVal('#U065',     r['0_65mm']?.upper?.qty);
+        setVal('#U65_NoS',  r['0_65mm']?.upper?.no_start);
+        setVal('#U65_NoE',  r['0_65mm']?.upper?.no_end);
+        setVal('#L065',     r['0_65mm']?.lower?.qty);
+        setVal('#L65_NoS',  r['0_65mm']?.lower?.no_start);
+        setVal('#L65_NoE',  r['0_65mm']?.lower?.no_end);
+
+        // 維持器 0.75mm
+        setVal('#U075',     r['0_75mm']?.upper?.qty);
+        setVal('#U075_NoS', r['0_75mm']?.upper?.no_start);
+        setVal('#U075_NoE', r['0_75mm']?.upper?.no_end);
+        setVal('#L075',     r['0_75mm']?.lower?.qty);
+        setVal('#L075_NoS', r['0_75mm']?.lower?.no_start);
+        setVal('#L075_NoE', r['0_75mm']?.lower?.no_end);
+
+        // 維持器 1.0mm
+        setVal('#U1',       r['1_0mm']?.upper?.qty);
+        setVal('#U1_NoS',   r['1_0mm']?.upper?.no_start);
+        setVal('#U1_NoE',   r['1_0mm']?.upper?.no_end);
+        setVal('#L1',       r['1_0mm']?.lower?.qty);
+        setVal('#L1_NoS',   r['1_0mm']?.lower?.no_start);
+        setVal('#L1_NoE',   r['1_0mm']?.lower?.no_end);
+
+        // Template
+        setVal('#U04', t['0_4mm']?.upper);
+        setVal('#L04', t['0_4mm']?.lower);
+        setVal('#U15', t['1_5mm']?.upper);
+        setVal('#L15', t['1_5mm']?.lower);
+
+        stopModalLoading();
+      })
+      .fail(function (xhr) {
+        stopModalLoading();
+        let msg = '讀取工單資料失敗';
+        try {
+          const j = xhr.responseJSON;
+          if (j && j.message) msg = j.message;
+        } catch (_) {}
+        console.error('GET /api/orders/:id 失敗', { status: xhr.status, resp: xhr.responseText });
+        alert(`(${xhr.status || 'ERR'}) ${msg}`);
+      });
+    });
+
+    // 關閉 Modal
+    $closeBtn.on('click', function () {
+      $modal.addClass('hidden');
+    });
+
+    // 點背景關閉
+    $modal.on('click', function (e) {
+      if (e.target.id === 'myModal') {
+        $modal.addClass('hidden');
+      }
+    });
+  });
+
+  // 取得 patient id（供新增工單按鈕用）
+  function getPatientIdFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('id') || '';
+  }
+</script>
+
+
+</body>
+</html>

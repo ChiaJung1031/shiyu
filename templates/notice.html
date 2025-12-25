@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>管理者公告 | 世宇醫材</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .menu-active { background: linear-gradient(90deg,#2563eb10,#3b82f618); color:#2563eb; font-weight:600;}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-yellow-50 min-h-screen">
+
+  <!-- 主容器 -->
+  <div class="flex min-h-screen">
+    
+    <!-- 左側選單 -->
+    <aside class="hidden md:flex flex-col w-60 px-6 pt-16 pb-8 bg-white/80 border-r border-blue-100 shadow-sm">
+      <div class="mb-8 text-blue-800 font-extrabold text-2xl">世宇工單系統</div>
+      <nav class="flex-1 space-y-1">
+        <a href="/notice" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition menu-active">世宇公告</a>
+        <a href="/clinic_info" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">基本資料修改</a>
+        <a href="/patient" class="w-full block px-4 py-3 rounded-lg hover:bg-blue-100 transition">病患資料</a>
+      </nav>
+    </aside>
+
+    <!-- 主內容 -->
+    <main class="flex-1 px-4 md:px-12 py-20 w-full max-w-4xl mx-auto">
+      <section>
+        <h2 class="text-2xl font-bold text-blue-700 mb-6">管理者公告</h2>
+        
+          <div class="bg-white shadow rounded-xl p-6 border-l-4 border-green-500">
+            <div class="flex justify-between items-center mb-2">
+              <h3 class="font-semibold text-lg text-gray-800">📌 注意事項</h3>
+            </div>
+            <p id="notice-content"
+              class="text-gray-800 text-xl font-semibold whitespace-pre-line"
+              style="color:red;">
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+   <script>
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        const el = document.getElementById('notice-content');
+        try {
+          const res = await fetch('/api/notices/1');
+          const json = await res.json();
+          el.textContent = json?.data?.info || '';
+        } catch {
+          el.textContent = '公告載入失敗';
+        }
+      });
+
+  </script>
+
+
+</body>
+</html>

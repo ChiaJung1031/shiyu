@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>矯正牙套電子工單系統</title>
+  <style>
+    body { font-family:'Segoe UI',"Microsoft JhengHei",Tahoma,Geneva,Verdana,sans-serif; background-color:#e8f0fb; padding:40px; color:#333; }
+    h2 { color:#1d3f91; }
+    .button-group { margin-bottom:20px; text-align:center; }
+    .button-group button, .query-button { background-color:#305edc; color:#fff; border:none; padding:10px 20px; margin:0 10px; border-radius:5px; cursor:pointer; transition:background-color .2s; }
+    .button-group button:hover, .query-button:hover { background-color:#264bb3; }
+    .section { background:#fff; padding:30px; border-radius:10px; box-shadow:0 4px 10px rgba(48,94,220,.1); max-width:950px; margin:0 auto; }
+
+    .form-row { display:flex; align-items:center; margin-bottom:15px; gap:15px; flex-wrap:wrap; }
+    .form-row label { width:120px; flex-shrink:0; font-weight:bold; }
+    .form-row input[type="text"], .form-row input[type="date"], .form-row textarea { flex:1; padding:8px; border:1px solid #bbb; border-radius:5px; max-width:400px; }
+    .form-row textarea { resize:vertical; }
+    .form-row .inline-group { display:flex; flex-wrap:wrap; gap:10px; }
+
+    .submit-btn { margin-top:20px; background:linear-gradient(90deg,#356df2 50%,#3eb1ff 100%); color:#fff; border:none; border-radius:12px; padding:12px 40px; font-size:1.08rem; font-weight:bold; letter-spacing:.11em; cursor:pointer; box-shadow:0 2px 12px #aacafd38; transition:background .2s, box-shadow .2s, transform .1s; display:inline-block; }
+    .submit-btn:hover { background:linear-gradient(90deg,#2977ff 60%,#5ad2fe 100%); box-shadow:0 4px 20px #1a79f022; transform:translateY(-2px) scale(1.04); }
+
+    .hidden { display:none; }
+    table { width:100%; border-collapse:collapse; margin-top:20px; background:#fafafa; }
+    th, td { border:1px solid #ccc; padding:10px; text-align:left; }
+    th { background-color:#d4e0f5; color:#1d3f91; }
+    tr:nth-child(even) { background-color:#f0f4fb; }
+
+    .block-title { font-weight:bold; font-size:1.08rem; margin-top:34px; margin-bottom:10px; color:#356df2; letter-spacing:.04em; display:flex; align-items:center; gap:16px; }
+    .tooth-pos-label { font-size:1.03rem; color:#fff; background:#FFD600; font-weight:bold; border-radius:5px; padding:2px 10px; margin-left:12px; margin-right:6px; display:inline-block; }
+
+    .spec-grid { display:grid; grid-template-columns:150px 140px 240px 140px 240px; align-items:center; gap:10px 22px; margin-bottom:8px; }
+    .spec-grid .head { font-weight:700; color:#1d3f91; text-align:center; }
+    .spec-row label { display:flex; align-items:center; gap:8px; }
+    .dash { text-align:center; font-weight:bold; }
+    .input-qty { max-width:50px; height:42px; border:1.5px solid #c8d2e4; border-radius:10px; padding:0 50px; font-size:1.05rem; background:#f6f8fa; }
+    .input-tooth { width:50px; height:42px; border:1.5px solid #c8d2e4; border-radius:10px; padding:0 10px; font-size:1.05rem; background:#f6f8fa; }
+    .tooth-range { display:flex; align-items:center; gap:6px; justify-content:center; }
+
+    .special-row { display:flex; align-items:center; gap:10px; margin-bottom:22px; }
+    .diagram { border:2px solid #a1a7b5; background:#f6f8fa; width:420px; height:60px; border-radius:10px; display:inline-block; margin-left:10px; }
+
+    .upload-section { margin-top:32px; background:#f2f6fb; border:1.5px solid #dbeafe; border-radius:13px; padding:22px 22px 16px 22px; box-shadow:0 2px 12px #acc9fb22; }
+    .upload-title { font-weight:bold; color:#2052a2; margin-bottom:8px; font-size:1.09rem; }
+    .tip { color:#a2aabb; font-size:1.01rem; margin-top:7px; }
+
+    textarea.note { width:100% !important; min-height:220px !important; font-size:1.06rem; padding:12px 16px; box-sizing:border-box; border:1.5px solid #c8d2e4; border-radius:10px; background:#f6f8fa; }
+
+    .choice-block { background:#f2f6fb; border:1.5px solid #dbeafe; border-radius:13px; padding:14px 16px; box-shadow:0 2px 12px #acc9fb22; display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+    .choice-title { color:#2052a2; font-weight:700; min-width:88px; }
+    .radio-set { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .radio-item input { position:absolute; opacity:0; pointer-events:none; }
+    .radio-item label { display:inline-block; background:#fff; border:1.5px solid #c8d2e4; color:#1f3a66; padding:8px 14px; border-radius:999px; cursor:pointer; user-select:none; font-weight:600; box-shadow:0 1px 6px #c8d2e424; transition:all .15s ease; }
+    .radio-item input:checked + label { background:linear-gradient(90deg,#2977ff 60%,#5ad2fe 100%); color:#fff; border-color:#7ab7ff; box-shadow:0 3px 12px #1a79f022; transform:translateY(-1px); }
+
+    #noWisdomText { width:280px; border:1.5px solid #c8d2e4; border-radius:10px; padding:8px 12px; font-size:1.02rem; background:#f6f8fa; display:none; }
+
+    @media (max-width:900px){
+      .section,.container{max-width:99vw; padding:5vw 2vw;}
+      .spec-grid{grid-template-columns:130px 1fr 1fr 1fr 1fr; gap:8px 12px;}
+      .diagram{width:62vw; min-width:180px;}
+      .input-tooth{width:21vw; min-width:60px;}
+      #noWisdomText{width:98%;}
+      textarea.note{min-height:180px !important;}
+    }
+  </style>
+</head>
+<body>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+  <div style="margin-bottom:18px;">
+    <button type="button"
+      onclick="window.location.href='order?id=' + getPatientIdFromUrl();"
+      style="background:#fff;color:#2052a2;border:1.5px solid #b5cffb;border-radius:8px;padding:9px 28px;font-size:1.06rem;font-weight:bold;box-shadow:0 2px 8px #dbeaff33;cursor:pointer;margin-bottom:16px;">
+      ← 返回工單頁
+    </button>
+  </div>
+
+  <!-- 表單 -->
+  <form id="orderForm" enctype="multipart/form-data">
+    <div id="form" class="section">
+
+      <!-- 牙齦選項（Y/N） -->
+      <div class="choice-block">
+        <div class="choice-title">牙齦選項</div>
+        <div class="radio-set">
+          <div class="radio-item">
+            <input type="radio" id="gingivaYes" name="gingiva" value="Y" required>
+            <label for="gingivaYes">要包牙齦</label>
+          </div>
+          <div class="radio-item">
+            <input type="radio" id="gingivaNo" name="gingiva" value="N" required>
+            <label for="gingivaNo">不包牙齦</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 智齒選項（Y/N） -->
+      <div class="choice-block">
+        <div class="choice-title">智齒選項</div>
+        <div class="radio-set">
+          <div class="radio-item">
+            <input type="radio" id="wisdomYes" name="wisdom" value="Y" required>
+            <label for="wisdomYes">要包智齒</label>
+          </div>
+          <div class="radio-item">
+            <input type="radio" id="wisdomNo" name="wisdom" value="N" required>
+            <label for="wisdomNo">不包智齒</label>
+          </div>
+          <input type="text" id="noWisdomText" placeholder="如未標示牙位，則全口不包智齒">
+        </div>
+      </div>
+
+      <div class="block-title" style="margin-top:32px;">矯正牙套（維持器）</div>
+
+      <!-- 表頭 -->
+      <div class="spec-grid">
+        <div></div>
+        <div class="head">上顎數量</div>
+        <div class="head">牙模編號</div>
+        <div class="head">下顎數量</div>
+        <div class="head">牙模編號</div>
+      </div>
+
+      <!-- 0.65mm -->
+      <div class="spec-grid spec-row">
+        <label><input type="checkbox" class="spec-check">0.65mm</label>
+        <input class="input-qty spec-input" type="number" min="1" disabled>
+        <div class="tooth-range">
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+          <span class="dash">-</span>
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+        </div>
+        <input class="input-qty spec-input" type="number" min="1" disabled>
+        <div class="tooth-range">
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+          <span class="dash">-</span>
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+        </div>
+      </div>
+
+      <!-- 0.75mm -->
+      <div class="spec-grid spec-row">
+        <label><input type="checkbox" class="spec-check">0.75mm</label>
+        <input class="input-qty spec-input" type="number" min="1" disabled>
+        <div class="tooth-range">
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+          <span class="dash">-</span>
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+        </div>
+        <input class="input-qty spec-input" type="number" min="1" disabled>
+        <div class="tooth-range">
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+          <span class="dash">-</span>
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+        </div>
+      </div>
+
+      <!-- 1mm -->
+      <div class="spec-grid spec-row">
+        <label><input type="checkbox" class="spec-check">1mm</label>
+        <input class="input-qty spec-input" type="number" min="1" disabled>
+        <div class="tooth-range">
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+          <span class="dash">-</span>
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+        </div>
+        <input class="input-qty spec-input" type="number" min="1" disabled>
+        <div class="tooth-range">
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+          <span class="dash">-</span>
+          <input class="input-tooth spec-input" type="number" min="1" disabled>
+        </div>
+      </div>
+
+      <div class="spec-row" style="display:flex; align-items:center; gap:12px;">
+        <label style="white-space:nowrap;">
+          <input type="checkbox" class="spec-check1" id="membraneProvided"> 自行提供膜片
+        </label>
+        <label id="checklbl" style="display:none; color:red; font-weight:bold; line-height:1.4;">
+          如沒有符合模片厚度，請任意勾選其中一項並填寫數量與階段，並在備註中詳細註明膜片厚度與其他需求
+        </label>
+      </div>
+
+      <div class="block-title" style="margin-bottom:12px; margin-top:32px;color:#2977ff;">Template</div>
+
+      <!-- Template 表頭 -->
+      <div class="spec-grid">
+        <div></div>
+        <div class="head">上顎牙模編號</div>
+        <div class="head" style="margin-left:-95px;">下顎牙模編號</div>
+      </div>
+
+      <!-- 0.4mm -->
+      <div class="spec-grid spec-row">
+        <label><input type="checkbox" class="spec-check">0.4mm(PETG)</label>
+        <input class="input-qty spec-input upper" type="number" min="1" inputmode="numeric" pattern="[0-9]*" disabled>
+        <input class="input-qty spec-input lower" type="number" min="1" inputmode="numeric" pattern="[0-9]*" disabled>
+      </div>
+
+      <!-- 1.5mm -->
+      <div class="spec-grid spec-row">
+        <label><input type="checkbox" class="spec-check">1.5mm(TPU)</label>
+        <input class="input-qty spec-input upper" type="number" min="1" inputmode="numeric" pattern="[0-9]*" disabled>
+        <input class="input-qty spec-input lower" type="number" min="1" inputmode="numeric" pattern="[0-9]*" disabled>
+      </div>
+
+      <div class="block-title">特殊規格</div>
+      <div class="special-row">
+        <span style="min-width:98px;">button cut</span>
+        <input class="diagram" type="text" placeholder="請輸入牙位或指定區域">
+      </div>
+      <div class="special-row">
+        <span style="min-width:98px;">precision cut</span>
+        <input class="diagram" type="text" placeholder="請輸入牙位或指定區域">
+      </div>
+
+      <div class="upload-section">
+        <div class="upload-title">參考圖示</div>
+        <!-- name 多檔 -->
+        <input id="fileInput" name="images" type="file" accept=".jpg,.jpeg,.png" multiple>
+        <div id="fileNames" style="margin:10px 0 8px 0;"></div>
+        <div class="tip">（可多選檔案）</div>
+      </div>
+
+      <div class="block-title">備註</div>
+      <textarea class="note" name="note" placeholder="請填寫補充事項"></textarea>
+
+      <div class="upload-section">
+        <div class="upload-title">上傳牙模壓縮檔</div>
+        <!-- name 單檔 -->
+        <input id="stlInput" name="model" type="file" accept=".zip,.7z">
+        <div class="tip">僅限 .zip, .7z 檔案</div>
+        <div class="tip">可上傳該患者全階段牙模, 續出則無須再次上傳</div>
+      </div>
+
+      <div style="text-align:center; margin-top:30px;">
+        <div style="color:red;font-weight:bold;">※送出後若需要修改資料，請聯繫世宇！</div>
+        <button type="submit" class="submit-btn">送出工單</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- 查詢（原本就有，保留） -->
+  <div id="query" class="section hidden">
+    <h2>查詢工單</h2>
+    <div class="form-row">
+      <label>查詢日期：</label>
+      <input type="date" id="queryDate">
+      <button class="query-button" onclick="searchData()">查詢</button>
+    </div>
+    <table>
+      <thead><tr><th>姓名</th><th>提交時間</th><th>狀態</th></tr></thead>
+      <tbody id="resultTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const API_BASE = '/api'; // 若後端未設 url_prefix='/api'，改成空字串 ''，並把下方 AJAX 路徑變成 '/orders'
+
+    function getPatientIdFromUrl(){
+      const urlParams=new URLSearchParams(window.location.search);
+      return urlParams.get('id')||'';
+    }
+    function renderImageNames(files){
+      const $list=$('#fileNames').empty();
+      if(!files||!files.length) return;
+      $list.text(Array.from(files).map(f=>f.name).join(', '));
+    }
+
+    // ========= 互動/驗證 =========
+    document.querySelectorAll('.spec-check').forEach(cb=>{
+      cb.addEventListener('change', ()=>{
+        const row = cb.closest('.spec-row');
+        if(!row) return;
+        row.querySelectorAll('input[type="number"]').forEach(inp=>{
+          inp.disabled = !cb.checked;
+          if(!cb.checked) inp.value = '';
+        });
+      });
+    });
+
+    document.querySelectorAll('.spec-check1').forEach(cb=>{
+      cb.addEventListener('change', ()=>{
+        const row = cb.closest('.spec-row');
+        if(!row) return;
+        row.querySelectorAll('input[type="text"]').forEach(inp=>{
+          inp.disabled = !cb.checked;
+          if(!cb.checked) inp.value='';
+        });
+        const lbl = row.querySelector('#checklbl');
+        if(!lbl) return;
+        lbl.style.display = cb.checked ? 'inline-block' : 'none';
+      });
+    });
+
+    function toggleWisdomExtra(){
+      const noBox = document.getElementById('noWisdomText');
+      const isNo  = document.getElementById('wisdomNo')?.checked;
+      if(isNo){ noBox.style.display='inline-block'; }
+      else { noBox.style.display='none'; noBox.value=''; }
+    }
+    document.querySelectorAll('input[name="wisdom"]').forEach(r=>r.addEventListener('change', toggleWisdomExtra));
+    toggleWisdomExtra();
+
+    function ensureChoiceGroups(){
+      const g=document.querySelector('input[name="gingiva"]:checked');
+      const w=document.querySelector('input[name="wisdom"]:checked');
+      if(!g||!w){
+        alert('請完成「牙齦選項」與「智齒選項」的選擇。');
+        return false;
+      }
+      return true;
+    }
+
+    function validateRetainerTemplate(){
+      const rows = Array.from(document.querySelectorAll('.spec-row'));
+      if (rows.length < 5){ console.warn('未找到 5 列（3 維持器 + 2 Template），略過驗證'); return true; }
+      const firstFive = rows.slice(0,5);
+      const anyChecked = firstFive.some(r=>r.querySelector('.spec-check')?.checked);
+      if(!anyChecked){
+        alert('請至少勾選一個規格（包含 Template）。');
+        return false;
+      }
+      const errors = [];
+      firstFive.forEach(row=>{
+        const cb = row.querySelector('.spec-check');
+        if(!cb || !cb.checked) return;
+        const rowLabel = (row.querySelector('label')?.textContent || '').trim();
+        const qtyInputs = row.querySelectorAll('.input-qty');
+        const ranges = row.querySelectorAll('.tooth-range');
+        const isRetainer = ranges.length === 2;
+        if(!isRetainer) return;
+        const uQty=qtyInputs[0]||null, lQty=qtyInputs[1]||null;
+        const uStart=ranges[0].querySelectorAll('input')[0]||null;
+        const uEnd  =ranges[0].querySelectorAll('input')[1]||null;
+        const lStart=ranges[1].querySelectorAll('input')[0]||null;
+        const lEnd  =ranges[1].querySelectorAll('input')[1]||null;
+        const v=el=>el ? (el.value||'').trim() : '';
+        const toInt=s=>{ const n=parseInt(s,10); return Number.isFinite(n)?n:null; };
+        const hasUQty=!!v(uQty), hasLQty=!!v(lQty);
+        if(!hasUQty && !hasLQty){
+          errors.push(`${rowLabel} 已勾選，但「上/下顎數量」至少要填一個。`);
+          return;
+        }
+        checkArch(rowLabel,'上顎',uQty,uStart,uEnd);
+        checkArch(rowLabel,'下顎',lQty,lStart,lEnd);
+        function checkArch(label, archName, qtyEl, startEl, endEl){
+          const v=el=>el ? (el.value||'').trim() : '';
+          const toInt=s=>{ const n=parseInt(s,10); return Number.isFinite(n)?n:null; };
+          if(!qtyEl || !v(qtyEl)) return;
+          const s=toInt(v(startEl)), e=toInt(v(endEl));
+          const hasStart=s!==null, hasEnd=e!==null;
+          if(!hasStart && !hasEnd){
+            errors.push(`${label} ${archName}已填「數量」，但牙模編號兩格都沒填。`);
+            return;
+          }
+          if(hasStart && hasEnd){
+            const expected=e - s + 1;
+            if(expected <= 0){
+              errors.push(`${label} ${archName}牙模區間不合法（起號應 ≤ 迄號）。`);
+              return;
+            }
+            const qty=parseInt(v(qtyEl),10);
+            if(qty !== expected){
+              errors.push(`${label} ${archName}的數量與牙模編號不符。`);
+            }
+          }
+        }
+      });
+      if(errors.length){ alert(errors.join('\n')); return false; }
+      return true;
+    }
+
+    function confirmNoStl(){
+      const stl=document.getElementById('stlInput');
+      if(!stl) return true;
+      if(!stl.files || stl.files.length===0){
+        return confirm('您未上傳牙模檔案，是否確認送出？');
+      }
+      return true;
+    }
+
+    // ========= 送出 =========
+    $(function(){
+      $('#fileInput').on('change', function(){ renderImageNames(this.files); });
+
+      $('form#orderForm').on('submit', async function(e){
+        e.preventDefault();
+        if(!ensureChoiceGroups() || !validateRetainerTemplate() || !confirmNoStl()) return;
+
+        // 用 FormData(this) 讓 name=images/model 的檔案自動進來
+        const fd = new FormData(this);
+
+        const patientId = getPatientIdFromUrl();
+        fd.set('patient_id', patientId);
+        fd.set('gingiva', $('input[name="gingiva"]:checked').val());
+        fd.set('wisdom',  $('input[name="wisdom"]:checked').val());
+
+        const wisdomRemark = ($('#noWisdomText').val() || '').trim();
+        if (wisdomRemark) fd.set('no_wisdom_text', wisdomRemark);
+
+        const btncut = ($('.special-row input').eq(0).val() || '').trim();
+        const precut = ($('.special-row input').eq(1).val() || '').trim();
+        if (btncut) fd.set('btncut', btncut);
+        if (precut) fd.set('precut', precut);
+
+        const remark = ($('textarea[name="note"]').val() || '').trim();
+        if (remark) fd.set('remark', remark);
+
+        // 規格 → 對應欄位（用 set 覆蓋/新增）
+        function setSpec($row, spec){
+          const $inputs=$row.find('input');
+          const uQty=$inputs.eq(1).val(), uStart=$inputs.eq(2).val(), uEnd=$inputs.eq(3).val();
+          const lQty=$inputs.eq(4).val(), lStart=$inputs.eq(5).val(), lEnd=$inputs.eq(6).val();
+          if(uQty)   fd.set(spec.uQty, uQty);
+          if(uStart) fd.set(spec.uStart, uStart);
+          if(uEnd)   fd.set(spec.uEnd,  uEnd);
+          if(lQty)   fd.set(spec.lQty,  lQty);
+          if(lStart) fd.set(spec.lStart,lStart);
+          if(lEnd)   fd.set(spec.lEnd,  lEnd);
+        }
+        function setTemplate($row, spec){
+          const $inputs=$row.find('input');
+          const u=$inputs.eq(1).val(), l=$inputs.eq(2).val();
+          if(u) fd.set(spec.u,u);
+          if(l) fd.set(spec.l,l);
+        }
+
+        const $row065=$('.spec-row').filter(function(){return $(this).find('label').text().includes('0.65mm');}).first();
+        if($row065.length && $row065.find('.spec-check')[0]?.checked){
+          setSpec($row065,{uQty:'U065',uStart:'U65_NoS',uEnd:'U65_NoE',lQty:'L065',lStart:'L065_NoS',lEnd:'L065_NoE'});
+        }
+        const $row075=$('.spec-row').filter(function(){return $(this).find('label').text().includes('0.75mm');}).first();
+        if($row075.length && $row075.find('.spec-check')[0]?.checked){
+          setSpec($row075,{uQty:'U075',uStart:'U075_NoS',uEnd:'U075_NoE',lQty:'L075',lStart:'L075_NoS',lEnd:'L075_NoE'});
+        }
+        const $row1mm=$('.spec-row').filter(function(){return $(this).find('label').text().match(/(^|\s)1mm(\s|$)/);}).first();
+        if($row1mm.length && $row1mm.find('.spec-check')[0]?.checked){
+          setSpec($row1mm,{uQty:'U1',uStart:'U1_NoS',uEnd:'U1_NoE',lQty:'L1',lStart:'L1_NoS',lEnd:'L1_NoE'});
+        }
+        const $row04=$('.spec-row').filter(function(){return $(this).find('label').text().includes('0.4mm');}).first();
+        if($row04.length && $row04.find('.spec-check')[0]?.checked){
+          setTemplate($row04,{u:'U04',l:'L04'});
+        }
+        const $row15=$('.spec-row').filter(function(){return $(this).find('label').text().includes('1.5mm');}).first();
+        if($row15.length && $row15.find('.spec-check')[0]?.checked){
+          setTemplate($row15,{u:'U15',l:'L15'});
+        }
+
+        // 自行提供膜片（Y/N）
+        fd.set('membrane_provided', $('#membraneProvided')[0]?.checked ? 'Y' : 'N');
+
+        // Debug：確認真的帶到檔案與欄位
+        for (const [k, v] of fd.entries()) {
+          if (v instanceof File) {
+            console.log('FILE', k, v.name, v.type, v.size);
+          } else {
+            console.log('FIELD', k, v);
+          }
+        }
+
+        try{
+          const res = await $.ajax({
+            url: `${API_BASE}/orders`,   // 若後端沒有 url_prefix='/api'，請改成 '/orders'
+            method: 'POST',
+            data: fd,
+            processData: false,
+            contentType: false,
+            cache: false
+          });
+
+          if(!res || !res.ok){
+            alert((res && res.message) || '送出工單失敗');
+            return;
+          }
+
+          const driveErrors = res.order?.drive?.errors || [];
+          const baseMsg = res.message || '工單已送出';
+          if (driveErrors.length) {
+            alert(baseMsg + '\n\n以下檔案未成功上傳至 Google Drive：\n' + driveErrors.join('\n'));
+          } else {
+            alert(baseMsg);
+          }
+
+          // 取得工單 id（後端回傳）
+          const orderId = res.order?.id || new URLSearchParams(location.search).get('id');
+
+          // 清空與導向
+          this.reset();
+          $('#fileNames').empty();
+          $('#checklbl').hide();
+          toggleWisdomExtra();
+          $('.spec-input').prop('disabled', true).val('');
+
+          if (orderId) {
+            window.location.assign(`/order?id=${encodeURIComponent(orderId)}`);
+          }
+        }catch(xhr){
+          console.error('POST /orders 失敗', xhr?.status, xhr?.responseText);
+          const body=xhr?.responseJSON || {};
+          alert(body.message || '伺服器錯誤');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>登入系統</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #e8f0fb;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .login-container {
+      background-color: #ffffff;
+      padding: 40px 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(48, 94, 220, 0.15);
+      width: 350px;
+      text-align: center;
+    }
+
+    .login-container h2 {
+      color: #1d3f91;
+      margin-bottom: 25px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .login-button {
+      width: 100%;
+      padding: 12px;
+      background-color: #305edc;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .login-button:hover {
+      background-color: #264bb3;
+    }
+
+    .footer {
+      margin-top: 20px;
+      font-size: 13px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-container">
+    <h2>世宇醫材系統登入</h2>
+  <form id="login-form">
+    <div class="form-group">
+      <label for="account">帳號(信箱)</label>
+      <input type="text" id="account" name="account" required>
+    </div>
+
+    <div class="form-group">
+      <label for="password">密碼</label>
+      <input type="password" id="password" name="password" required>
+    </div>
+
+    <button type="submit" class="login-button">登入</button>
+  </form>
+  <div class="footer">
+    還沒有帳號？<a href="/register">點此註冊</a>
+  </div>
+  </div>
+
+</body>
+</html>
+
+<script>
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const account  = document.getElementById('account').value.trim();
+  const password = document.getElementById('password').value.trim();
+
+  if (!account || !password) {
+    alert('請輸入帳號與密碼');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account, password })
+    });
+    const data = await res.json();
+
+   if (res.ok && data.ok) {
+        window.location.href = data.data.redirect; // 可能是 /admin_order 或 /notice
+      }
+
+    // 失敗的情況
+    if (data.message === '審核中') {
+      alert('您的帳號仍在審核中，請稍後再試');
+    } else {
+      alert(data.message || '登入失敗');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('連線失敗，請稍後再試');
+  }
+});
+</script>
